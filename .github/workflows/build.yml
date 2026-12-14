@@ -40,13 +40,15 @@ jobs:
       - name: App icon
         run: npx @capacitor/assets generate --android || echo "Icon step skipped, default icon kept"
 
-      - name: Microphone permission
+      - name: Microphone and camera permissions
         run: |
           python3 - <<'EOF'
           p = 'android/app/src/main/AndroidManifest.xml'
           s = open(p).read()
           if 'RECORD_AUDIO' not in s:
               s = s.replace('</manifest>', '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n</manifest>')
+          if 'android.permission.CAMERA' not in s:
+              s = s.replace('</manifest>', '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>')
           if 'RecognitionService' not in s:
               s = s.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n</manifest>')
           open(p, 'w').write(s)

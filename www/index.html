@@ -93,10 +93,12 @@ main{padding:0 0 60px}
         <strong>Σύρε αρχεία εδώ</strong>
         <small>PDF, Word, PowerPoint, φωτογραφίες σημειώσεων, TXT</small>
         <div class="row">
-          <button id="pickBtn">Επιλογή αρχείων</button>
+          <button id="camBtn">Φωτογραφία σημειώσεων</button>
+          <button class="ghost" id="pickBtn">Επιλογή αρχείων</button>
           <button class="ghost" id="pasteBtn">Επικόλληση κειμένου</button>
           <button class="ghost" id="lectBtn">Ηχογράφηση διάλεξης</button>
         </div>
+        <input type="file" id="camIn" accept="image/*" capture="environment" class="hide">
         <input type="file" id="fileIn" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,image/*" class="hide">
       </div>
     </div>
@@ -175,6 +177,7 @@ main{padding:0 0 60px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:30;max-width:90vw}
 .live{min-height:160px;max-height:300px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap}
 .live i{color:var(--mut)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}.thumbs div{position:relative}.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block}.thumbs button{position:absolute;top:2px;right:2px;min-height:28px;padding:2px 8px;border-radius:99px;background:#000a;color:#fff;font-size:13px}
 .rec{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--acc);animation:pl 1s infinite alternate}
 @keyframes pl{to{opacity:.3}}
 </style>
@@ -382,7 +385,7 @@ async function imgText(blobs){
   const r=await sample('Μετέγραψε πιστά όλο το κείμενο που φαίνεται σε αυτές τις εικόνες (σημειώσεις, σελίδες βιβλίου, πίνακες, τύποι). Αν υπάρχουν διαγράμματα, περίγραψέ τα σύντομα σε αγκύλες. Επέστρεψε μόνο το κείμενο.',{images:blobs,modelTier:'default'});return r.text}
 async function extract(files){let out='';const imgs=[];
   for(const f of files){busyStep('Ανάγνωση: '+f.name);const n=f.name.toLowerCase();
-    if(f.type.startsWith('image/')){imgs.push(f);continue}
+    if(f.type.startsWith('image/')){imgs.push(await shrink(f));continue}
     let t='';if(n.endsWith('.pdf'))t=await pdfText(f);else if(n.endsWith('.docx'))t=await docxText(f);else if(n.endsWith('.pptx'))t=await pptxText(f);else if(/\.(txt|md|csv)$/.test(n))t=await f.text();else{toast('Δεν υποστηρίζεται: '+f.name);continue}
     out+=`\n\n# ${f.name}\n${t}`}
   if(imgs.length){busyStep('Ανάγνωση φωτογραφιών…');for(let i=0;i<imgs.length;i+=5)out+='\n\n'+await imgText(imgs.slice(i,i+5))}
@@ -616,13 +619,33 @@ function rEssay(){const s=cur;
 
 /* source */
 async function rSrc(){const s=cur;P().innerHTML='<p class="mut">Φόρτωση…</p>';const t=await getSrc(s.id);if(cur!==s||tab!=='src')return;
-  P().innerHTML=`<div class="row" style="margin-bottom:10px"><b>${t.length.toLocaleString('el-GR')} χαρακτήρες</b><span class="mut">όριο ${SRC_MAX.toLocaleString('el-GR')}</span><span style="flex:1"></span><button id="sAddF">+ Αρχεία</button><button id="sAddT">+ Κείμενο</button><button class="p" id="sSv">Αποθήκευση αλλαγών</button></div><textarea id="sT" style="min-height:65vh;font-size:15px"></textarea><input type="file" id="sF" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,image/*" class="hide">`;
+  P().innerHTML=`<div class="row" style="margin-bottom:10px"><b>${t.length.toLocaleString('el-GR')} χαρακτήρες</b><span class="mut">όριο ${SRC_MAX.toLocaleString('el-GR')}</span><span style="flex:1"></span><button id="sCam">+ Φωτογραφία</button><button id="sAddF">+ Αρχεία</button><button id="sAddT">+ Κείμενο</button><button class="p" id="sSv">Αποθήκευση αλλαγών</button></div><textarea id="sT" style="min-height:65vh;font-size:15px"></textarea><input type="file" id="sF" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,image/*" class="hide">`;
   $('#sT').value=t;$('#sSv').onclick=async()=>{const v=$('#sT').value.slice(0,SRC_MAX);s.srcLen=v.length;await saveSrc(s.id,v);save(s);toast('Αποθηκεύτηκε')};
-  $('#sAddT').onclick=()=>pasteDlg(s);$('#sAddF').onclick=()=>$('#sF').click();
+  $('#sAddT').onclick=()=>pasteDlg(s);$('#sCam').onclick=()=>camStart(s);$('#sAddF').onclick=()=>$('#sF').click();
   $('#sF').onchange=async e=>{const f=[...e.target.files];if(!f.length)return;busy('Ανάγνωση αρχείων');try{const x=await extract(f);closeDlg();await appendSrc(s,x)}catch(er){closeDlg();toast(er.message)}};
 }
 
+/* ---------- camera ---------- */
+async function shrink(f){try{const b=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch(e){return f}}
+const cam={shots:[],target:null};
+function camStart(target){cam.target=target||null;cam.shots.forEach(s=>URL.revokeObjectURL(s.url));cam.shots=[];$('#camIn').click()}
+$('#camIn').onchange=async e=>{const f=[...e.target.files];e.target.value='';for(const x of f){const b=await shrink(x);cam.shots.push({b,url:URL.createObjectURL(b)})}if(cam.shots.length)camDlg()};
+function camDlg(){
+  const n=cam.shots.length;
+  dialog(`<h3>Φωτογραφίες σημειώσεων</h3><p class="mut">${n} ${n===1?'σελίδα':'σελίδες'}. Τράβηξε όσες σελίδες χρειάζεσαι, με καλό φως και ίσια.</p><div class="thumbs" id="th"></div><div class="row"><button id="camMore">+ Άλλη σελίδα</button><button class="p" id="camOk">${cam.target?'Προσθήκη στο σετ':'Φτιάξε σετ'}</button><button id="camX">Άκυρο</button></div>`);
+  const th=$('#th');th.innerHTML=cam.shots.map((s,i)=>`<div><img alt="Σελίδα ${i+1}"><button data-rm="${i}" aria-label="Αφαίρεση σελίδας ${i+1}">✕</button></div>`).join('');
+  th.querySelectorAll('img').forEach((im,i)=>im.src=cam.shots[i].url);
+  th.onclick=ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;const [s]=cam.shots.splice(+b.dataset.rm,1);URL.revokeObjectURL(s.url);cam.shots.length?camDlg():closeDlg()};
+  $('#camMore').onclick=()=>$('#camIn').click();
+  $('#camX').onclick=()=>{closeDlg()};
+  $('#camOk').onclick=async()=>{if(!needAI())return;const blobs=cam.shots.map(s=>s.b);const tgt=cam.target;busy('Διαβάζω τις σελίδες');
+    try{let t='';for(let i=0;i<blobs.length;i+=4){busyStep(`Σελίδες ${i+1}-${Math.min(i+4,blobs.length)} από ${blobs.length}`);t+='\n\n'+await imgText(blobs.slice(i,i+4))}
+      if(tgt){closeDlg();await appendSrc(tgt,t)}else await createFrom(t,'Σημειώσεις '+new Date().toLocaleDateString('el-GR'))}
+    catch(er){closeDlg();toast(aiErr(er))}};
+}
+
 /* ---------- home actions ---------- */
+$('#camBtn').onclick=()=>camStart();
 $('#pickBtn').onclick=()=>$('#fileIn').click();
 $('#fileIn').onchange=e=>{handleFiles(e.target.files);e.target.value=''};
 $('#pasteBtn').onclick=()=>pasteDlg();

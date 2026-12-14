@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Γλαύκα</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0f1d);--ink:light-dark(#141726,#eceffa);--mut:light-dark(#5b6076,#9aa0ba);--pri:light-dark(#2340d8,#7f95ff);--pri2:light-dark(#1a2fa6,#a9b7ff);--soft:light-dark(#eef1ff,#171c36);--line:light-dark(#dfe3f2,#262c4a);--acc:light-dark(#f2552f,#ff7d5e);--ok:light-dark(#15803d,#4ade80);--card:light-dark(#ffffff,#121730);--hero:#2340d8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Commissioner,Inter,sans-serif;line-height:1.1;margin:0 0 .4em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 16px;min-height:44px;background:var(--soft);font-weight:600}
+button.p{background:var(--pri);color:#fff}button.a{background:var(--acc);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
+textarea{resize:vertical;min-height:120px}
+.scroll{overflow-x:auto}.mut{color:var(--mut)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="capacitor.js"></script>
+<script src="shim.js"></script>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px Commissioner,sans-serif;background:none;padding:4px;color:var(--ink)}
+.logo svg{width:34px;height:34px}
+.store{margin-inline-start:auto;font-size:13px;color:var(--mut)}
+</style>
+<header class="top">
+  <button class="logo" id="goHome" aria-label="Αρχική">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="26" fill="#2340d8"/><circle cx="22" cy="30" r="10" fill="#fff"/><circle cx="42" cy="30" r="10" fill="#fff"/><circle cx="23" cy="31" r="4.5" fill="#141726"/><circle cx="41" cy="31" r="4.5" fill="#141726"/><path d="M28 40l4 6 4-6z" fill="#f2552f"/><path d="M10 14l10 8M54 14l-10 8" stroke="#2340d8" stroke-width="6" stroke-linecap="round"/></svg>
+    Γλαύκα
+  </button>
+  <span class="store" id="store">Σύνδεση…</span>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 65px)}
+.side{border-inline-end:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px}
+.side h4{font-size:13px;color:var(--mut);margin:8px 4px 0;font-weight:700}
+.sets{display:flex;flex-direction:column;gap:4px}
+.sets button{background:none;text-align:start;font-weight:500;display:flex;gap:10px;align-items:center;padding:8px 10px}
+.sets button.on{background:var(--soft);color:var(--pri2);font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+main{padding:0 0 60px}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}.side{border:0;border-bottom:1px solid var(--line);padding:10px 16px}.sets{flex-direction:row;overflow-x:auto}.sets button{flex:none;white-space:nowrap}.side h4{display:none}}
+</style>
+<div class="wrap">
+<aside class="side">
+  <button class="p" id="newBtn">+ Νέο σετ μελέτης</button>
+  <h4>Τα σετ μου</h4>
+  <nav class="sets" id="setList"><span class="mut" style="padding:8px">Κανένα ακόμα</span></nav>
+</aside>
+<main id="main">
+
+<style>
+.hero{background:var(--hero);color:#fff;padding:40px clamp(16px,4vw,48px) 44px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(32px,5vw,50px);color:#fff;line-height:1.05}
+.hero p{font-size:17px;color:#dfe5ff;max-width:52ch}
+.drop{border:2.5px dashed #9fb0ff;border-radius:22px;padding:26px;text-align:center;background:#1c34b8;display:flex;flex-direction:column;gap:12px;align-items:center;transition:background .2s}
+.drop.over{background:#2a46e0}
+.drop strong{font-size:19px}
+.drop small{color:#c8d1ff}
+.drop .row{justify-content:center}
+.drop button{background:#fff;color:#2340d8}
+.drop button.ghost{background:transparent;color:#fff;border:1.5px solid #9fb0ff}
+.owl{width:100%;max-width:340px;justify-self:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.owl{max-width:180px;order:-1}}
+.sec{padding:28px clamp(16px,4vw,48px)}
+.sec h2{font-size:26px}
+.today{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tcard{border:1.5px solid var(--line);border-radius:18px;padding:16px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.tcard b{font-family:Commissioner,sans-serif;font-size:18px}
+.big{font:800 40px/1 Commissioner,sans-serif;color:var(--pri)}
+.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
+.feat div{padding:14px;border-radius:14px;background:var(--soft)}
+.feat b{display:block;color:var(--pri2)}
+</style>
+<section id="home">
+  <div class="hero">
+    <div>
+      <h1>Ανέβασε την ύλη. Η Γλαύκα φτιάχνει τα υπόλοιπα.</h1>
+      <p>Σημειώσεις, κάρτες, κουίζ, παιχνίδι, πλάνο μελέτης και ένας δάσκαλος που σε ρωτάει αντί να σου τα λέει όλα έτοιμα.</p>
+      <div class="drop" id="drop">
+        <strong>Σύρε αρχεία εδώ</strong>
+        <small>PDF, Word, PowerPoint, φωτογραφίες σημειώσεων, TXT</small>
+        <div class="row">
+          <button id="pickBtn">Επιλογή αρχείων</button>
+          <button class="ghost" id="pasteBtn">Επικόλληση κειμένου</button>
+          <button class="ghost" id="lectBtn">Ηχογράφηση διάλεξης</button>
+        </div>
+        <input type="file" id="fileIn" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,image/*" class="hide">
+      </div>
+    </div>
+    <svg class="owl" viewBox="0 0 300 300" aria-hidden="true">
+      <circle cx="150" cy="150" r="140" fill="#1c34b8"/>
+      <rect x="60" y="210" width="180" height="26" rx="6" fill="#f2552f"/>
+      <rect x="70" y="236" width="160" height="22" rx="6" fill="#fff"/>
+      <rect x="70" y="236" width="160" height="5" fill="#dfe5ff"/>
+      <ellipse cx="150" cy="150" rx="78" ry="82" fill="#e9edff"/>
+      <ellipse cx="150" cy="172" rx="50" ry="52" fill="#fff"/>
+      <path d="M128 165q22 10 44 0M124 185q26 12 52 0M130 205q20 8 40 0" stroke="#c8d1ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M86 92l-14-34 40 20zM214 92l14-34-40 20z" fill="#e9edff"/>
+      <circle cx="118" cy="122" r="28" fill="#fff" stroke="#2340d8" stroke-width="6"/>
+      <circle cx="182" cy="122" r="28" fill="#fff" stroke="#2340d8" stroke-width="6"/>
+      <path d="M146 122h8" stroke="#2340d8" stroke-width="6"/>
+      <circle cx="122" cy="124" r="11" fill="#141726"/><circle cx="186" cy="124" r="11" fill="#141726"/>
+      <circle cx="126" cy="119" r="3.5" fill="#fff"/><circle cx="190" cy="119" r="3.5" fill="#fff"/>
+      <path d="M140 146l10 16 10-16z" fill="#f2552f"/>
+      <path d="M96 210q-6-20 6-30M204 210q6-20-6-30" stroke="#c8d1ff" stroke-width="8" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="sec">
+    <h2>Σήμερα</h2>
+    <div class="today" id="todayBox"><p class="mut">Όταν δημιουργήσεις σετ, εδώ θα βλέπεις τις κάρτες για επανάληψη και τις εργασίες του πλάνου σου.</p></div>
+  </div>
+  <div class="sec" style="padding-top:0">
+    <h2>Τι κάνει κάθε σετ</h2>
+    <div class="feat">
+      <div><b>Σημειώσεις</b>Δομημένη σύνοψη της ύλης</div>
+      <div><b>Κάρτες</b>Επανάληψη σε διαστήματα</div>
+      <div><b>Κουίζ</b>Πολλαπλής επιλογής με εξηγήσεις</div>
+      <div><b>Παιχνίδι</b>Αντιστοίχιση με χρονόμετρο</div>
+      <div><b>Δάσκαλος</b>Συζήτηση, Σωκρατικά ή προφορική εξέταση</div>
+      <div><b>Ακρόαση</b>Ηχητική σύνοψη να την ακούς</div>
+      <div><b>Πλάνο</b>Πρόγραμμα μέχρι την εξέταση</div>
+      <div><b>Γραπτό</b>Βαθμός και σχόλια στην απάντησή σου</div>
+    </div>
+  </div>
+</section>
+
+<style>
+.shead{padding:24px clamp(16px,4vw,48px) 0;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.shead h1{font-size:clamp(28px,4vw,40px);flex:1 1 300px}
+.tabs{display:flex;gap:6px;padding:14px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:65px;background:var(--bg);z-index:4}
+.tabs button{flex:none;background:none;border-radius:999px;font-weight:600;color:var(--mut)}
+.tabs button.on{background:var(--pri);color:#fff}
+.pane{padding:24px clamp(16px,4vw,48px);max-width:1000px}
+.md h2{font-size:26px;margin-top:1em}.md h3{font-size:21px;margin-top:1em}.md h4{font-size:18px;margin-top:.8em}
+.md ul,.md ol{padding-inline-start:1.3em}.md li{margin:.2em 0}
+.md code{background:var(--soft);padding:1px 6px;border-radius:6px}
+.md p{max-width:70ch}
+.md strong{color:var(--pri2)}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:28px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+</style>
+<section id="setView" class="hide">
+  <div class="shead">
+    <h1 id="setTitle">Σετ</h1>
+    <div class="row">
+      <select id="langSel" style="width:auto" aria-label="Γλώσσα περιεχομένου"><option value="el">Ελληνικά</option><option value="src">Γλώσσα του υλικού</option></select>
+      <button id="renBtn">Μετονομασία</button>
+      <button id="delBtn">Διαγραφή</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="pane" id="pane"></div>
+</section>
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:#0a0d1ccc;display:grid;place-items:center;z-index:20;padding:16px}
+.dlg{background:var(--bg);border-radius:22px;padding:24px;width:min(640px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.dlg h3{font-size:22px}
+.spin{width:44px;height:44px;border:5px solid var(--soft);border-top-color:var(--pri);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:30;max-width:90vw}
+.live{min-height:160px;max-height:300px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap}
+.live i{color:var(--mut)}
+.rec{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--acc);animation:pl 1s infinite alternate}
+@keyframes pl{to{opacity:.3}}
+</style>
+<div class="ov hide" id="ov"><div class="dlg" id="dlg"></div></div>
+<div class="toast hide" id="toast"></div>
+
+<style>
+/* flashcards */
+.fc{perspective:1200px;max-width:640px;margin:0 auto}
+.fci{position:relative;height:300px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.fc.flip .fci{transform:rotateY(180deg)}
+.fcf{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;padding:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:21px;font-weight:600;overflow:auto}
+.fcf.front{background:var(--pri);color:#fff}
+.fcf.back{background:var(--card);border:2px solid var(--pri);transform:rotateY(180deg);font-weight:500;font-size:18px}
+.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:640px;margin:16px auto 0}
+.grade button:nth-child(1){background:#fde2dc;color:#9a2a10}.grade button:nth-child(2){background:#fff1c9;color:#7a5600}.grade button:nth-child(3){background:#d8f5e1;color:#0f5c2c}
+.boxes{display:flex;gap:6px;margin:14px 0}
+.boxes div{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--soft);font-size:13px}
+.boxes b{display:block;font-size:20px;color:var(--pri)}
+.clist{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+.citem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:start}
+@media(max-width:600px){.citem{grid-template-columns:minmax(0,1fr)}}
+/* quiz */
+.qopt{display:block;width:100%;text-align:start;margin:8px 0;background:var(--card);border:1.5px solid var(--line);font-weight:500}
+.qopt.right{background:#d8f5e1;border-color:var(--ok);color:#0f5c2c}.qopt.wrong{background:#fde2dc;border-color:var(--acc);color:#9a2a10}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0 18px}.bar i{display:block;height:100%;background:var(--pri)}
+/* match */
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mg button{min-height:110px;background:var(--card);border:2px solid var(--line);font-weight:500;font-size:14px;line-height:1.3}
+.mg button.sel{border-color:var(--pri);background:var(--soft)}
+.mg button.done{visibility:hidden}
+.mg button.bad{border-color:var(--acc);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* chat */
+.chat{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.msg{padding:12px 16px;border-radius:18px;max-width:85%}
+.msg.u{align-self:flex-end;background:var(--pri);color:#fff;white-space:pre-wrap}
+.msg.a{align-self:flex-start;background:var(--soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{background:var(--card);border:1.5px solid var(--line);font-weight:500;font-size:14px}
+.cin{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end}
+.cin textarea{min-height:52px}
+/* plan */
+.day{border-inline-start:4px solid var(--line);padding:6px 0 12px 16px;margin-bottom:6px}
+.day.now{border-color:var(--acc)}
+.day h4{font-size:16px}
+.day label{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.day input{width:20px;height:20px;flex:none;margin-top:2px}
+.day label.dn span{text-decoration:line-through;color:var(--mut)}
+.score{font:800 64px/1 Commissioner,sans-serif;color:var(--pri)}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return dstr(new Date(y,m-1,d+n))};
+const fmtDay=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long'})};
+const uidg=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const COLORS=['#2340d8','#f2552f','#0e9f6e','#b54ad9','#e0a100','#0891b2'];
+const SRC_MAX=60000, AI_SRC=32000;
+const TABS=[['notes','Σημειώσεις'],['cards','Κάρτες'],['quiz','Κουίζ'],['game','Παιχνίδι'],['tutor','Δάσκαλος'],['audio','Ακρόαση'],['plan','Πλάνο'],['essay','Γραπτό'],['src','Πηγή']];
+
+let db=null,uid=null,sample=null,tts=null,dict=null,local=true;
+let sets=[];let cur=null;let tab='notes';const srcCache={};
+
+/* ---------- ui helpers ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),4000)}
+function dialog(html){$('#dlg').innerHTML=html;$('#ov').classList.remove('hide');const f=$('#dlg').querySelector('input,textarea,button');f&&f.focus()}
+function closeDlg(){$('#ov').classList.add('hide');$('#dlg').innerHTML=''}
+function busy(t){dialog(`<div class="row"><div class="spin"></div><div><h3 id="busyT">${esc(t)}</h3><p class="mut" id="busyS">Μπορεί να πάρει λίγα δευτερόλεπτα.</p></div></div>`)}
+function busyStep(t){const e=$('#busyS');if(e)e.textContent=t}
+function confirmBox(title,txt,okLabel){return new Promise(res=>{dialog(`<h3>${esc(title)}</h3><p>${esc(txt)}</p><div class="row"><button class="a" id="cOk">${esc(okLabel)}</button><button id="cNo">Άκυρο</button></div>`);$('#cOk').onclick=()=>{closeDlg();res(true)};$('#cNo').onclick=()=>{closeDlg();res(false)}})}
+function promptBox(title,val){return new Promise(res=>{dialog(`<h3>${esc(title)}</h3><input id="pIn"><div class="row"><button class="p" id="pOk">OK</button><button id="pNo">Άκυρο</button></div>`);const i=$('#pIn');i.value=val||'';i.select();$('#pOk').onclick=()=>{const v=i.value.trim();closeDlg();res(v||null)};$('#pNo').onclick=()=>{closeDlg();res(null)};i.onkeydown=e=>{if(e.key==='Enter')$('#pOk').click()}})}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!$('#busyT')&&!recState.on)closeDlg()});
+
+/* safe tiny markdown: escape first, then format */
+function md(src){
+  const lines=esc(src||'').split('\n');let out='',list=null;
+  const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  const close=()=>{if(list){out+=`</${list}>`;list=null}};
+  for(const raw of lines){const l=raw.trimEnd();let m;
+    if(m=l.match(/^(#{1,4})\s+(.*)/)){close();const n=Math.min(m[1].length+1,4);out+=`<h${n}>${inl(m[2])}</h${n}>`}
+    else if(m=l.match(/^\s*[-*•]\s+(.*)/)){if(list!=='ul'){close();out+='<ul>';list='ul'}out+=`<li>${inl(m[1])}</li>`}
+    else if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(list!=='ol'){close();out+='<ol>';list='ol'}out+=`<li>${inl(m[1])}</li>`}
+    else if(!l.trim()){close()}
+    else{close();out+=`<p>${inl(l)}</p>`}}
+  close();return out;
+}
+
+/* ---------- storage ---------- */
+const LS='glafka.v1';
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(LS+k))??d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){toast('Ο χώρος του browser γέμισε')}}
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+const setPath=id=>`data/users/${uid}/${id}`;
+const srcPath=id=>`data/users/${uid}/lists/src/${id}`;
+const pend={};
+function save(s){s.updated=Date.now();
+  if(local){const all=lsGet('sets',{});all[s.id]=s;lsSet('sets',all);return}
+  clearTimeout(pend[s.id]?.t);pend[s.id]={t:setTimeout(()=>flush(s.id),700)};
+}
+async function flush(id){const s=sets.find(x=>x.id===id);if(!s)return;
+  if(pend[id]?.run){pend[id].again=true;return}
+  pend[id]={run:true};
+  try{await db.doc(setPath(id)).set(JSON.parse(JSON.stringify(s)))}catch(e){toast('Δεν αποθηκεύτηκε: '+(e.message||e.code||'σφάλμα'))}
+  const again=pend[id]?.again;pend[id]={};if(again)flush(id);
+}
+async function saveSrc(id,text){srcCache[id]=text;
+  if(local){lsSet('src.'+id,text);return}
+  try{await db.doc(srcPath(id)).set({text})}catch(e){toast('Η πηγή δεν αποθηκεύτηκε')}
+}
+async function getSrc(id){if(srcCache[id]!=null)return srcCache[id];
+  if(local)return srcCache[id]=lsGet('src.'+id,'');
+  try{const s=await timeout(db.doc(srcPath(id)).get(),10000);return srcCache[id]=s.exists?(s.data().text||''):''}catch(e){return ''}
+}
+async function removeSet(id){sets=sets.filter(s=>s.id!==id);
+  if(local){const all=lsGet('sets',{});delete all[id];lsSet('sets',all);try{localStorage.removeItem(LS+'src.'+id)}catch(e){}return}
+  try{await db.doc(setPath(id)).delete();await db.doc(srcPath(id)).delete()}catch(e){toast('Η διαγραφή απέτυχε')}
+}
+async function loadAll(){
+  if(local){sets=Object.values(lsGet('sets',{}));return}
+  const snap=await timeout(db.collection(`data/users/${uid}`).get(),10000);
+  sets=snap.docs.map(d=>d.data()).filter(d=>d&&d.title&&d.id);
+}
+
+/* ---------- AI ---------- */
+function langRule(s){return (s?.lang==='src')?'Γράψε στη γλώσσα που είναι γραμμένο το υλικό.':'Γράψε στα ελληνικά.'}
+function aiErr(e){if(e?.code==='not_granted')return 'Δεν δόθηκε άδεια.';if(e?.code==='rate_limited')return 'Έφτασες το όριο του δωρεάν Gemini. Περίμενε λίγο, ή αύριο αν τελείωσε το ημερήσιο όριο, ή άλλαξε μοντέλο στις Ρυθμίσεις AI.';if(e?.code==='no_key')return 'Βάλε πρώτα το κλειδί Gemini στις Ρυθμίσεις AI.';if(e?.code==='network')return e.message;return 'Κάτι πήγε στραβά με το AI: '+(e?.message||e?.code||'σφάλμα')}
+function needAI(){if(!sample){toast('Το AI δεν είναι διαθέσιμο.');return false}return true}
+function loose(t){t=String(t||'').replace(/```(json)?/g,'');const a=Math.min(...['{','['].map(c=>{const i=t.indexOf(c);return i<0?1e9:i}));const b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));return JSON.parse(t.slice(a,b+1))}
+async function aiJSON(prompt,tier){
+  if(sample.json){try{return await sample.json(prompt,{modelTier:tier||'default'})}catch(e){if(e?.code==='not_granted'||e?.code==='rate_limited')throw e}}
+  const r=await sample(prompt,{modelTier:tier||'default'});return loose(r.text);
+}
+async function ctx(s){const src=await getSrc(s.id);return `ΥΛΙΚΟ ΜΕΛΕΤΗΣ ("${s.title}"):\n"""\n${src.slice(0,AI_SRC)}\n"""`}
+
+/* ---------- file extraction ---------- */
+const loaded={};
+function loadScript(u){return loaded[u]||(loaded[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('Δεν φόρτωσε η βιβλιοθήκη'));document.head.appendChild(s)}))}
+
+async function pdfText(file){
+  await loadScript('lib/pdf.min.js');await loadScript('lib/pdf.worker.min.js');
+  const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let t='';
+  for(let i=1;i<=pdf.numPages;i++){busyStep(`${file.name}: σελίδα ${i} από ${pdf.numPages}`);const p=await pdf.getPage(i);const c=await p.getTextContent();t+=c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n\n';if(t.length>SRC_MAX*1.5)break}
+  if(t.replace(/\s/g,'').length<150&&sample){ // scanned pdf: read pages as images
+    const imgs=[];for(let i=1;i<=Math.min(pdf.numPages,6);i++){busyStep(`Σαρωμένο PDF: ανάγνωση σελίδας ${i}`);const p=await pdf.getPage(i);const v=p.getViewport({scale:1.6});const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}
+    t=await imgText(imgs);
+  }
+  return t;
+}
+async function docxText(file){await loadScript('lib/mammoth.browser.min.js');const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return r.value}
+async function pptxText(file){await loadScript('lib/jszip.min.js');const z=await window.JSZip.loadAsync(await file.arrayBuffer());
+  const names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)));let t='';
+  for(const [i,n] of names.entries()){const x=new DOMParser().parseFromString(await z.file(n).async('text'),'application/xml');const ps=[...x.getElementsByTagName('a:p')].map(p=>[...p.getElementsByTagName('a:t')].map(e=>e.textContent).join('')).filter(Boolean);t+=`\n## Διαφάνεια ${i+1}\n`+ps.join('\n')}
+  return t}
+async function imgText(blobs){
+  if(!sample)throw new Error('Για φωτογραφίες χρειάζεται το AI');
+  const lim=sample.limits?await sample.limits():{images:true};if(!lim.images)throw new Error('Η ανάγνωση εικόνων δεν είναι διαθέσιμη εδώ');
+  const r=await sample('Μετέγραψε πιστά όλο το κείμενο που φαίνεται σε αυτές τις εικόνες (σημειώσεις, σελίδες βιβλίου, πίνακες, τύποι). Αν υπάρχουν διαγράμματα, περίγραψέ τα σύντομα σε αγκύλες. Επέστρεψε μόνο το κείμενο.',{images:blobs,modelTier:'default'});return r.text}
+async function extract(files){let out='';const imgs=[];
+  for(const f of files){busyStep('Ανάγνωση: '+f.name);const n=f.name.toLowerCase();
+    if(f.type.startsWith('image/')){imgs.push(f);continue}
+    let t='';if(n.endsWith('.pdf'))t=await pdfText(f);else if(n.endsWith('.docx'))t=await docxText(f);else if(n.endsWith('.pptx'))t=await pptxText(f);else if(/\.(txt|md|csv)$/.test(n))t=await f.text();else{toast('Δεν υποστηρίζεται: '+f.name);continue}
+    out+=`\n\n# ${f.name}\n${t}`}
+  if(imgs.length){busyStep('Ανάγνωση φωτογραφιών…');for(let i=0;i<imgs.length;i+=5)out+='\n\n'+await imgText(imgs.slice(i,i+5))}
+  return out.trim();
+}
+
+/* ---------- create set ---------- */
+async function createFrom(text,hint){
+  text=(text||'').trim();if(text.length<40){closeDlg();toast('Δεν βρέθηκε αρκετό κείμενο.');return}
+  if(text.length>SRC_MAX){text=text.slice(0,SRC_MAX);toast('Το υλικό ήταν πολύ μεγάλο. Κράτησα τους πρώτους 60.000 χαρακτήρες.')}
+  const s={id:uidg(),title:hint||'Νέο σετ',created:Date.now(),color:COLORS[sets.length%COLORS.length],lang:'el',notes:'',cards:[],quiz:[],chat:[],plan:null,recap:'',matchBest:null,srcLen:text.length};
+  await saveSrc(s.id,text);
+  if(sample){busy('Η Γλαύκα διαβάζει την ύλη');busyStep('Γράφω τίτλο και σημειώσεις…');
+    try{const r=await aiJSON(`Είσαι βοηθός μελέτης. Διάβασε το υλικό και επέστρεψε ΜΟΝΟ JSON της μορφής {"title":"σύντομος τίτλος έως 6 λέξεις","notes":"σημειώσεις σε markdown"}. Οι σημειώσεις: δομημένες με επικεφαλίδες (##, ###), κουκκίδες, **έντονα** τους βασικούς όρους, ορισμούς, τύπους και παραδείγματα, και στο τέλος ενότητα "## Τα 5 πιο σημαντικά". Χωρίς πίνακες. ${langRule(s)}\n\n"""\n${text.slice(0,AI_SRC)}\n"""`);
+      s.title=(r.title||s.title).slice(0,80);s.notes=r.notes||''}catch(e){toast(aiErr(e))}}
+  sets.unshift(s);save(s);closeDlg();renderList();openSet(s.id,'notes');
+}
+async function handleFiles(files){files=[...files];if(!files.length)return;busy('Ανάγνωση αρχείων');
+  try{const t=await extract(files);await createFrom(t,files[0].name.replace(/\.[^.]+$/,''))}catch(e){closeDlg();toast(e.message||'Σφάλμα ανάγνωσης')}}
+function pasteDlg(target){dialog(`<h3>${target?'Πρόσθεσε υλικό':'Επικόλληση κειμένου'}</h3><input id="ptTitle" placeholder="Τίτλος (προαιρετικό)" class="${target?'hide':''}"><textarea id="ptText" style="min-height:260px" placeholder="Επικόλλησε σημειώσεις, κεφάλαιο βιβλίου, απομαγνητοφώνηση…"></textarea><div class="row"><button class="p" id="ptOk">${target?'Προσθήκη':'Δημιουργία σετ'}</button><button id="ptNo">Άκυρο</button></div>`);
+  $('#ptNo').onclick=closeDlg;
+  $('#ptOk').onclick=async()=>{const t=$('#ptText').value,ti=$('#ptTitle').value.trim();if(target){closeDlg();await appendSrc(target,t)}else createFrom(t,ti||null)}}
+async function appendSrc(s,t){if(!t.trim())return;const old=await getSrc(s.id);let n=(old+'\n\n'+t).slice(0,SRC_MAX);s.srcLen=n.length;await saveSrc(s.id,n);save(s);toast('Το υλικό προστέθηκε. Ξαναδημιούργησε σημειώσεις ή κάρτες για να το συμπεριλάβουν.');render()}
+
+/* ---------- lecture recording ---------- */
+const recState={on:false,text:'',partial:''};
+function lectureDlg(){
+  if(!dict){dialog(`<h3>Ηχογράφηση διάλεξης</h3><p>Η αναγνώριση φωνής δεν είναι διαθέσιμη σε αυτή τη συσκευή. Μπορείς να επικολλήσεις μια απομαγνητοφώνηση αντί γι' αυτό.</p><div class="row"><button class="p" id="lp">Επικόλληση κειμένου</button><button id="lc">Κλείσιμο</button></div>`);$('#lp').onclick=()=>pasteDlg();$('#lc').onclick=closeDlg;return}
+  recState.text='';recState.partial='';
+  dialog(`<h3>Ζωντανή διάλεξη</h3><p class="mut">Άφησε τη συσκευή κοντά στον ομιλητή. Το κείμενο γράφεται καθώς ακούγεται.</p><div class="live" id="live"><i>Πάτα «Έναρξη» για να ξεκινήσεις.</i></div><div class="row"><button class="a" id="recBtn">Έναρξη</button><button class="p" id="recDone" disabled>Φτιάξε σημειώσεις</button><button id="recX">Άκυρο</button><span id="recSt" class="mut"></span></div>`);
+  const draw=()=>{const l=$('#live');if(!l)return;l.textContent=recState.text;if(recState.partial){const i=document.createElement('i');i.textContent=' '+recState.partial;l.appendChild(i)}l.scrollTop=l.scrollHeight;$('#recDone').disabled=recState.text.length<40};
+  $('#recBtn').onclick=()=>{
+    if(recState.on){dict.stop().catch(()=>{});return}
+    dict.start().catch(e=>{toast(e?.code==='not_granted'?'Δεν δόθηκε άδεια μικροφώνου.':'Η υπαγόρευση δεν ξεκίνησε.')});
+  };
+  if(!lectureDlg.bound){lectureDlg.bound=1;
+    dict.onPartial(({text})=>{recState.partial=text;draw()});
+    dict.onFinal(({text})=>{recState.text+=(recState.text?' ':'')+text;recState.partial='';draw()});
+    dict.onState(({state})=>{recState.on=state==='listening';const b=$('#recBtn'),st=$('#recSt');if(b)b.textContent=recState.on?'Παύση':'Συνέχεια';if(st)st.innerHTML=recState.on?'<span class="rec"></span> Ακούω…':''});
+  }
+  $('#recX').onclick=async()=>{if(recState.on)await dict.stop().catch(()=>{});closeDlg()};
+  $('#recDone').onclick=async()=>{if(recState.on)await dict.stop().catch(()=>{});const t=recState.text;createFrom(t,'Διάλεξη '+new Date().toLocaleDateString('el-GR'))};
+}
+
+/* ---------- list + home ---------- */
+function renderList(){
+  const L=$('#setList');
+  if(!sets.length){L.innerHTML='<span class="mut" style="padding:8px">Κανένα ακόμα</span>';return}
+  sets.sort((a,b)=>(b.updated||0)-(a.updated||0));
+  L.innerHTML=sets.map(s=>`<button data-id="${esc(s.id)}" class="${cur?.id===s.id?'on':''}"><span class="dot" style="background:${esc(s.color)}"></span><span>${esc(s.title)}</span></button>`).join('');
+}
+$('#setList').onclick=e=>{const b=e.target.closest('button[data-id]');if(b)openSet(b.dataset.id)};
+function due(s){const t=today();return (s.cards||[]).filter(c=>(c.due||'')<=t)}
+function renderHome(){
+  const t=today();const items=[];
+  for(const s of sets){const d=due(s).length;const day=s.plan?.days?.find(x=>x.date===t);const left=day?day.tasks.filter(k=>!k.done).length:0;
+    if(d||day)items.push(`<div class="tcard"><b>${esc(s.title)}</b>${d?`<div><span class="big">${d}</span> κάρτες για επανάληψη</div>`:''}${day?`<div class="mut">${left?left+' εργασίες πλάνου σήμερα':'Το πλάνο της ημέρας ολοκληρώθηκε'}</div>`:''}<div class="row">${d?`<button class="p" data-go="${esc(s.id)}" data-t="cards">Επανάληψη</button>`:''}${day?`<button data-go="${esc(s.id)}" data-t="plan">Πλάνο</button>`:''}</div></div>`)}
+  $('#todayBox').innerHTML=items.join('')||(sets.length?'<p class="mut">Τίποτα για σήμερα. Άνοιξε ένα σετ και φτιάξε κάρτες ή πλάνο.</p>':'<p class="mut">Όταν δημιουργήσεις σετ, εδώ θα βλέπεις τις κάρτες για επανάληψη και τις εργασίες του πλάνου σου.</p>');
+}
+$('#todayBox').onclick=e=>{const b=e.target.closest('[data-go]');if(b)openSet(b.dataset.go,b.dataset.t)};
+function goHome(){cur=null;stopAudio();$('#home').classList.remove('hide');$('#setView').classList.add('hide');renderList();renderHome();window.scrollTo(0,0)}
+function openSet(id,t){const s=sets.find(x=>x.id===id);if(!s)return;stopAudio();cur=s;tab=t||tab||'notes';sessionState={};$('#home').classList.add('hide');$('#setView').classList.remove('hide');$('#setTitle').textContent=s.title;$('#langSel').value=s.lang||'el';renderList();render();window.scrollTo(0,0)}
+$('#goHome').onclick=goHome;$('#newBtn').onclick=goHome;
+$('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b){stopAudio();tab=b.dataset.t;sessionState={};render()}};
+$('#langSel').onchange=e=>{cur.lang=e.target.value;save(cur)};
+$('#renBtn').onclick=async()=>{const v=await promptBox('Νέος τίτλος',cur.title);if(v){cur.title=v.slice(0,80);save(cur);$('#setTitle').textContent=cur.title;renderList()}};
+$('#delBtn').onclick=async()=>{if(await confirmBox('Διαγραφή σετ',`Θα διαγραφεί οριστικά το «${cur.title}» με όλες τις κάρτες, τα κουίζ και το υλικό του.`,'Διαγραφή')){await removeSet(cur.id);goHome()}};
+
+/* ---------- set view ---------- */
+let sessionState={};
+function render(){
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}${k==='cards'&&cur&&due(cur).length?` · ${due(cur).length}`:''}</button>`).join('');
+  ({notes:rNotes,cards:rCards,quiz:rQuiz,game:rGame,tutor:rTutor,audio:rAudio,plan:rPlan,essay:rEssay,src:rSrc})[tab]();
+}
+const P=()=>$('#pane');
+function emptyBox(txt,btn,id,extra){return `<div class="empty"><p>${txt}</p>${extra||''}<button class="p" id="${id}">${btn}</button></div>`}
+
+/* notes */
+function rNotes(){const s=cur;
+  if(!s.notes){P().innerHTML=emptyBox('Δεν υπάρχουν ακόμα σημειώσεις.','Δημιούργησε σημειώσεις','genN');$('#genN').onclick=genNotes;return}
+  P().innerHTML=`<div class="row" style="margin-bottom:10px"><button id="genN">Ξαναδημιούργησε</button><button id="edN">Επεξεργασία</button><button id="cpN">Αντιγραφή</button></div><article class="md" id="nBody">${md(s.notes)}</article>`;
+  $('#genN').onclick=genNotes;$('#cpN').onclick=()=>navigator.clipboard.writeText(s.notes).then(()=>toast('Αντιγράφηκε'),()=>toast('Δεν επιτρέπεται η αντιγραφή εδώ'));
+  $('#edN').onclick=()=>{P().innerHTML=`<textarea id="nEd" style="min-height:60vh"></textarea><div class="row" style="margin-top:10px"><button class="p" id="nSv">Αποθήκευση</button><button id="nCx">Άκυρο</button></div>`;$('#nEd').value=s.notes;$('#nSv').onclick=()=>{s.notes=$('#nEd').value;save(s);render()};$('#nCx').onclick=render};
+}
+async function genNotes(){if(!needAI())return;const s=cur;busy('Γράφω σημειώσεις');
+  try{const r=await sample(`Είσαι βοηθός μελέτης. Γράψε δομημένες σημειώσεις σε markdown για το παρακάτω υλικό: επικεφαλίδες (##, ###), κουκκίδες, **έντονα** τους βασικούς όρους, ορισμούς, τύπους, παραδείγματα, και στο τέλος "## Τα 5 πιο σημαντικά". Χωρίς πίνακες. ${langRule(s)} Επέστρεψε μόνο τις σημειώσεις.\n\n${await ctx(s)}`,{modelTier:'default'});s.notes=r.text;save(s)}catch(e){toast(aiErr(e))}
+  closeDlg();if(cur===s)render()}
+
+/* cards */
+const IV=[0,1,2,4,8,16];
+function rCards(){const s=cur;const st=sessionState;
+  if(!s.cards.length){P().innerHTML=emptyBox('Δεν υπάρχουν ακόμα κάρτες.','Δημιούργησε κάρτες','genC',`<select id="cN" style="width:auto"><option>10</option><option selected>20</option><option>30</option></select>`);$('#genC').onclick=()=>genCards(+$('#cN').value);return}
+  if(!st.queue){st.queue=due(s).map(c=>s.cards.indexOf(c));st.mode=st.queue.length?'due':'all';if(!st.queue.length)st.queue=s.cards.map((_,i)=>i).sort(()=>Math.random()-.5);st.flip=false;st.done=0}
+  const bx=IV.map((_,i)=>s.cards.filter(c=>(c.box||0)===i).length);
+  const head=`<div class="row"><b>${st.mode==='due'?'Επανάληψη ημέρας':'Ελεύθερη εξάσκηση'}</b><span class="mut">${st.done} έγιναν · ${st.queue.length} απομένουν</span><span style="flex:1"></span>${tts?'<button id="spk">Άκουσε</button>':''}<button id="shf">Ανακάτεμα όλων</button></div><div class="boxes">${bx.map((n,i)=>`<div><b>${n}</b>${['Νέες','1 μέρα','2 μέρες','4 μέρες','8 μέρες','Κατέκτησες'][i]}</div>`).join('')}</div>`;
+  let body;
+  if(!st.queue.length){body=`<div class="empty"><h3>Τελείωσες για σήμερα</h3><p>${st.done} κάρτες. Οι επόμενες θα εμφανιστούν όταν έρθει η ώρα τους.</p></div>`}
+  else{const c=s.cards[st.queue[0]];body=`<div class="fc ${st.flip?'flip':''}" id="fc"><div class="fci" tabindex="0" role="button" aria-label="Γύρισε την κάρτα"><div class="fcf front" id="fq"></div><div class="fcf back" id="fa"></div></div></div><p class="mut" style="text-align:center">Πάτα την κάρτα ή το Space για να γυρίσει</p><div class="grade ${st.flip?'':'hide'}" id="gr"><button data-g="0">Δεν το ήξερα</button><button data-g="1">Δύσκολο</button><button data-g="2">Το ήξερα</button></div>`;}
+  P().innerHTML=head+body+`<details style="margin-top:28px"><summary><b>Όλες οι κάρτες (${s.cards.length})</b></summary><div class="row" style="margin:12px 0"><button id="addC">+ Νέα κάρτα</button><button id="moreC">+ 10 ακόμα με AI</button><button id="rstC">Μηδενισμός προόδου</button></div><div class="clist" id="cl"></div></details>`;
+  if(st.queue.length){const c=s.cards[st.queue[0]];$('#fq').textContent=c.q;$('#fa').textContent=c.a;const flip=()=>{st.flip=!st.flip;$('#fc').classList.toggle('flip',st.flip);$('#gr').classList.toggle('hide',!st.flip)};$('#fc').onclick=flip;$('#fc').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+    $('#gr').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=+b.dataset.g;const i=st.queue.shift();const c=s.cards[i];
+      if(g===0){c.box=0;c.due=today();st.queue.push(i)}else if(g===1){c.due=addDays(today(),1)}else{c.box=Math.min((c.box||0)+1,5);c.due=addDays(today(),IV[c.box])}
+      if(g)st.done++;st.flip=false;save(s);render()};
+    if($('#spk'))$('#spk').onclick=()=>speak(st.flip?c.a:c.q,s);}
+  $('#shf').onclick=()=>{st.queue=s.cards.map((_,i)=>i).sort(()=>Math.random()-.5);st.mode='all';st.flip=false;render()};
+  const cl=$('#cl');cl.innerHTML=s.cards.map((c,i)=>`<div class="citem"><textarea data-i="${i}" data-k="q" style="min-height:60px"></textarea><textarea data-i="${i}" data-k="a" style="min-height:60px"></textarea><button data-del="${i}" aria-label="Διαγραφή κάρτας">✕</button></div>`).join('');
+  cl.querySelectorAll('textarea').forEach(t=>{t.value=s.cards[t.dataset.i][t.dataset.k];t.onchange=()=>{s.cards[t.dataset.i][t.dataset.k]=t.value;save(s)}});
+  cl.onclick=e=>{const b=e.target.closest('[data-del]');if(b){s.cards.splice(+b.dataset.del,1);sessionState={};save(s);render();$('details').open=true}};
+  $('#addC').onclick=()=>{s.cards.push({q:'Ερώτηση',a:'Απάντηση',box:0,due:today()});sessionState={};save(s);render();$('details').open=true};
+  $('#moreC').onclick=()=>genCards(10,true);
+  $('#rstC').onclick=async()=>{if(await confirmBox('Μηδενισμός','Όλες οι κάρτες θα γυρίσουν στις «Νέες».','Μηδενισμός')){s.cards.forEach(c=>{c.box=0;c.due=today()});sessionState={};save(s);render()}};
+}
+async function genCards(n,more){if(!needAI())return;const s=cur;busy('Φτιάχνω κάρτες');
+  try{const have=more?`\nΜην επαναλάβεις αυτές που υπάρχουν ήδη: ${s.cards.map(c=>c.q).join(' | ').slice(0,3000)}`:'';
+    const r=await aiJSON(`Φτιάξε ${n} κάρτες μελέτης (flashcards) από το υλικό. Κάθε κάρτα: σύντομη, σαφής ερώτηση ή όρος μπροστά και ακριβής απάντηση πίσω (έως 40 λέξεις). Κάλυψε τα σημαντικότερα σημεία ισορροπημένα. ${langRule(s)} Επέστρεψε ΜΟΝΟ JSON: {"cards":[{"q":"...","a":"..."}]}${have}\n\n${await ctx(s)}`);
+    const add=(r.cards||r||[]).filter(c=>c&&c.q&&c.a).map(c=>({q:String(c.q),a:String(c.a),box:0,due:today()}));s.cards=more?s.cards.concat(add):add;sessionState={};save(s)}catch(e){toast(aiErr(e))}
+  closeDlg();if(cur===s)render()}
+
+/* quiz */
+function rQuiz(){const s=cur;const st=sessionState;
+  if(!s.quiz.length){P().innerHTML=emptyBox('Δεν υπάρχει ακόμα κουίζ.','Δημιούργησε κουίζ','genQ',`<div class="row"><select id="qN" style="width:auto"><option>5</option><option selected>10</option><option>15</option></select><select id="qD" style="width:auto"><option value="μέτρια">Μέτρια</option><option value="εύκολη">Εύκολη</option><option value="δύσκολη">Δύσκολη</option></select></div>`);$('#genQ').onclick=()=>genQuiz(+$('#qN').value,$('#qD').value);return}
+  if(st.i==null){st.i=0;st.ok=0;st.ans=[]}
+  if(st.i>=s.quiz.length){const pct=Math.round(st.ok/s.quiz.length*100);if(!st.saved){st.saved=1;s.quizBest=Math.max(s.quizBest||0,pct);s.quizLast=pct;save(s)}
+    P().innerHTML=`<div class="empty"><div class="score">${pct}%</div><p>${st.ok} σωστές από ${s.quiz.length} · καλύτερο: ${s.quizBest}%</p><div class="row"><button class="p" id="qAg">Ξανά</button><button id="qNew">Νέες ερωτήσεις</button></div></div><h3 style="margin-top:24px">Ανασκόπηση</h3><div id="rev"></div>`;
+    $('#rev').innerHTML=s.quiz.map((q,i)=>`<div class="tcard" style="margin:10px 0"><b>${i+1}. ${esc(q.q)}</b><div>${st.ans[i]===q.answer?'<span style="color:var(--ok)">Σωστό</span>':`<span style="color:var(--acc)">Απάντησες: ${esc(q.options[st.ans[i]]??'-')}</span>`} · Σωστό: ${esc(q.options[q.answer])}</div><div class="mut">${esc(q.expl)}</div></div>`).join('');
+    $('#qAg').onclick=()=>{sessionState={};render()};$('#qNew').onclick=()=>genQuiz(s.quiz.length,'μέτρια');return}
+  const q=s.quiz[st.i];const a=st.ans[st.i];
+  P().innerHTML=`<div class="row"><b>Ερώτηση ${st.i+1} από ${s.quiz.length}</b><span class="mut">${st.ok} σωστές</span>${s.quizBest!=null?`<span class="mut">· καλύτερο ${s.quizBest}%</span>`:''}</div><div class="bar"><i style="width:${st.i/s.quiz.length*100}%"></i></div><h3 id="qq"></h3><div id="qo"></div><div id="qe"></div>`;
+  $('#qq').textContent=q.q;
+  $('#qo').innerHTML=q.options.map((o,i)=>`<button class="qopt ${a!=null?(i===q.answer?'right':(i===a?'wrong':'')):''}" data-o="${i}" ${a!=null?'disabled':''}></button>`).join('');
+  $('#qo').querySelectorAll('button').forEach((b,i)=>b.textContent=String.fromCharCode(913+i)+'. '+q.options[i]);
+  if(a!=null){$('#qe').innerHTML=`<div class="tcard" style="margin-top:12px"><b>${a===q.answer?'Σωστά!':'Όχι ακριβώς.'}</b><div id="qx"></div><div class="row"><button class="p" id="qNx">${st.i+1<s.quiz.length?'Επόμενη':'Αποτελέσματα'}</button></div></div>`;$('#qx').textContent=q.expl||'';$('#qNx').onclick=()=>{st.i++;render()};$('#qNx').focus()}
+  $('#qo').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||a!=null)return;const v=+b.dataset.o;st.ans[st.i]=v;if(v===q.answer)st.ok++;render()};
+}
+async function genQuiz(n,diff){if(!needAI())return;const s=cur;busy('Φτιάχνω κουίζ');
+  try{const r=await aiJSON(`Φτιάξε κουίζ ${n} ερωτήσεων πολλαπλής επιλογής, ${diff} δυσκολίας, από το υλικό. Κάθε ερώτηση έχει 4 επιλογές, μία σωστή, αληθοφανείς λάθος επιλογές, και σύντομη εξήγηση. Ανακάτεψε τη θέση της σωστής. ${langRule(s)} Επέστρεψε ΜΟΝΟ JSON: {"questions":[{"q":"...","options":["..","..","..",".."],"answer":0,"expl":"..."}]} όπου answer ο δείκτης (0-3) της σωστής.\n\n${await ctx(s)}`);
+    const qs=(r.questions||r||[]).filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length>=2).map(q=>({q:String(q.q),options:q.options.map(String),answer:Math.max(0,Math.min(q.options.length-1,+q.answer||0)),expl:String(q.expl||'')}));if(qs.length){s.quiz=qs;save(s)}sessionState={}}catch(e){toast(aiErr(e))}
+  closeDlg();if(cur===s)render()}
+
+/* match game */
+function rGame(){const s=cur;const st=sessionState;
+  if(s.cards.length<3){P().innerHTML=emptyBox('Το παιχνίδι αντιστοίχισης χρησιμοποιεί τις κάρτες σου. Φτιάξε πρώτα κάρτες.','Πήγαινε στις κάρτες','toC');$('#toC').onclick=()=>{tab='cards';render()};return}
+  if(!st.tiles){const pick=s.cards.map((c,i)=>i).sort(()=>Math.random()-.5).slice(0,6);st.tiles=pick.flatMap(i=>[{k:i,t:s.cards[i].q},{k:i,t:s.cards[i].a}]).sort(()=>Math.random()-.5);st.left=pick.length;st.sel=null;st.start=null;st.miss=0}
+  const short=t=>t.length>110?t.slice(0,107)+'…':t;
+  P().innerHTML=`<div class="row" style="margin-bottom:14px"><b>Αντιστοίχισε κάθε ερώτηση με την απάντησή της</b><span style="flex:1"></span><span class="big" id="tm" style="font-size:28px">0.0″</span>${s.matchBest?`<span class="mut">ρεκόρ ${s.matchBest}″</span>`:''}<button id="gNew">Νέος γύρος</button></div><div class="mg" id="mg"></div><div id="gEnd"></div>`;
+  const mg=$('#mg');mg.innerHTML=st.tiles.map((t,i)=>`<button data-i="${i}" class="${t.done?'done':''}"></button>`).join('');mg.querySelectorAll('button').forEach(b=>b.textContent=short(st.tiles[b.dataset.i].t));
+  clearInterval(st.iv);const tick=()=>{const e=$('#tm');if(e&&st.start)e.textContent=((Date.now()-st.start)/1000+st.miss).toFixed(1)+'″'};
+  mg.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;const t=st.tiles[i];if(t.done)return;
+    if(!st.start){st.start=Date.now();st.iv=setInterval(tick,100)}
+    if(st.sel==null){st.sel=i;b.classList.add('sel');return}
+    if(st.sel===i){st.sel=null;b.classList.remove('sel');return}
+    const o=st.tiles[st.sel];const ob=mg.querySelector(`[data-i="${st.sel}"]`);
+    if(o.k===t.k){o.done=t.done=true;b.classList.add('done');ob.classList.add('done');st.left--;
+      if(!st.left){clearInterval(st.iv);const tt=+((Date.now()-st.start)/1000+st.miss).toFixed(1);const rec=!s.matchBest||tt<s.matchBest;if(rec){s.matchBest=tt;save(s)}$('#tm').textContent=tt+'″';$('#gEnd').innerHTML=`<div class="empty" style="margin-top:16px"><h3>${rec?'Νέο ρεκόρ!':'Τέλος!'} ${tt}″</h3><p class="mut">Κάθε λάθος προσθέτει 1 δευτερόλεπτο.</p><button class="p" id="gAg">Ξανά</button></div>`;$('#gAg').onclick=()=>{sessionState={};render()}}}
+    else{st.miss++;b.classList.add('bad');ob.classList.add('bad');setTimeout(()=>{b.classList.remove('bad');ob.classList.remove('bad')},350);ob.classList.remove('sel')}
+    st.sel=null};
+  if(st.start&&st.left)st.iv=setInterval(tick,100);
+  $('#gNew').onclick=()=>{clearInterval(st.iv);sessionState={};render()};
+}
+
+/* tutor */
+const MODES={soc:['Σωκρατικός','Καθοδήγησε τον μαθητή με ερωτήσεις και υποδείξεις ώστε να βρει μόνος του την απάντηση. Μην δίνεις αμέσως ολόκληρη τη λύση· δώσε την αν ζητηθεί ρητά ή μετά από 2-3 προσπάθειες.'],dir:['Άμεσες απαντήσεις','Απάντα καθαρά και άμεσα, με παραδείγματα και απλά λόγια.'],exam:['Προφορική εξέταση','Παίξε τον εξεταστή. Κάνε μία ερώτηση τη φορά από την ύλη, περίμενε απάντηση, βαθμολόγησε 0-10 με σύντομο σχόλιο για το τι έλειπε, και μετά κάνε την επόμενη ερώτηση, σταδιακά δυσκολότερη.']};
+function rTutor(){const s=cur;s.chat=s.chat||[];s.mode=s.mode||'soc';
+  P().innerHTML=`<div class="row" style="margin-bottom:12px"><b>Η Γλαύκα, ο δάσκαλός σου</b><select id="mode" style="width:auto">${Object.entries(MODES).map(([k,v])=>`<option value="${k}" ${k===s.mode?'selected':''}>${v[0]}</option>`).join('')}</select><button id="clr">Καθαρισμός</button></div><div class="chat" id="chat"></div><div class="chips" id="chips"><button>Εξήγησέ μου το πιο δύσκολο σημείο</button><button>Κάνε μου μια ερώτηση</button><button>Δώσε μου ένα παράδειγμα από την καθημερινή ζωή</button><button>Πού κάνουν συνήθως λάθος οι φοιτητές;</button></div><div class="cin"><textarea id="cIn" placeholder="Ρώτα κάτι για την ύλη…"></textarea>${dict?'<button id="cMic" aria-label="Υπαγόρευση">Μικρόφωνο</button>':''}<button class="p" id="cGo">Αποστολή</button></div>`;
+  const ch=$('#chat');
+  const draw=()=>{ch.innerHTML=s.chat.length?s.chat.map(m=>`<div class="msg ${m.role==='user'?'u':'a'} ${m.role==='user'?'':'md'}">${m.role==='user'?esc(m.content):md(m.content)}</div>`).join(''):`<div class="msg a">Γεια! Έχω διαβάσει την ύλη «${esc(s.title)}». ${s.mode==='exam'?'Γράψε «Ξεκίνα» και θα σε εξετάσω.':'Τι θέλεις να καταλάβουμε μαζί;'}</div>`};draw();
+  $('#mode').onchange=e=>{s.mode=e.target.value;save(s);draw()};
+  $('#clr').onclick=()=>{s.chat=[];save(s);draw()};
+  $('#chips').onclick=e=>{const b=e.target.closest('button');if(b){$('#cIn').value=b.textContent;send()}};
+  $('#cIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+  $('#cGo').onclick=send;
+  if($('#cMic')){let on=false;$('#cMic').onclick=()=>{if(on){dict.stop().catch(()=>{});return}
+    const base=$('#cIn').value;let got='';
+    const offF=dict.onFinal(({text})=>{got+=(got?' ':'')+text;const i=$('#cIn');if(i)i.value=(base?base+' ':'')+got});
+    const offS=dict.onState(({state})=>{on=state==='listening';const b=$('#cMic');if(b)b.textContent=on?'Τέλος':'Μικρόφωνο';if(!on){typeof offF==='function'&&offF();typeof offS==='function'&&offS()}});
+    dict.start().catch(()=>toast('Η υπαγόρευση δεν ξεκίνησε.'))}}
+  async function send(){const t=$('#cIn').value.trim();if(!t||sessionState.sending)return;if(!needAI())return;$('#cIn').value='';
+    s.chat.push({role:'user',content:t});draw();sessionState.sending=1;$('#cGo').disabled=true;
+    const div=document.createElement('div');div.className='msg a md';div.textContent='Σκέφτομαι…';ch.appendChild(div);div.scrollIntoView({block:'end'});
+    const hist=s.chat.slice(-16);const sys=`Είσαι η Γλαύκα, προσωπικός δάσκαλος μελέτης. ${MODES[s.mode][1]} Βασίσου στο υλικό· αν κάτι δεν υπάρχει στο υλικό, πες το και εξήγησε από γενική γνώση. Χρησιμοποίησε σύντομο markdown (χωρίς πίνακες). ${langRule(s)}\n\n${await ctx(s)}\n\nΣημειώσεις:\n${(s.notes||'').slice(0,6000)}\n\n---\nΗ συζήτηση ξεκινά τώρα.`;
+    const msgs=hist.map((m,i)=>({role:m.role,content:i===0&&m.role==='user'?sys+'\n\nΜαθητής: '+m.content:m.content}));if(msgs[0].role!=='user')msgs.unshift({role:'user',content:sys},{role:'assistant',content:'Εντάξει.'});
+    try{const r=await sample(msgs,{cache:false,modelTier:'default',onText:({text})=>{div.textContent=text;div.scrollIntoView({block:'end'})}});
+      s.chat.push({role:'assistant',content:r.text});if(s.chat.length>40)s.chat=s.chat.slice(-40);save(s)}catch(e){s.chat.pop();toast(aiErr(e))}
+    sessionState.sending=0;if(cur===s&&tab==='tutor'){draw();$('#cGo').disabled=false;ch.lastElementChild?.scrollIntoView({block:'end'})}}
+}
+
+/* audio recap */
+let speaking=false;
+function stopAudio(){if(tts&&speaking){try{tts.stop()}catch(e){}}speaking=false}
+async function speak(t,s){if(!tts){toast('Η φωνή δεν είναι διαθέσιμη εδώ');return}
+  try{speaking=true;await tts.speak(String(t).slice(0,2000),s?.lang==='src'?{}:{language:'el'})}catch(e){if(e?.code==='not_granted')toast('Η φωνή είναι απενεργοποιημένη');else if(e?.code==='rate_limited')toast('Περίμενε λίγο πριν ξανακούσεις')}speaking=false}
+function rAudio(){const s=cur;
+  if(!s.recap){P().innerHTML=emptyBox('Μια σύντομη ηχητική σύνοψη της ύλης, για να την ακούς όπου βρίσκεσαι.','Δημιούργησε σύνοψη','genA');$('#genA').onclick=genRecap;return}
+  P().innerHTML=`<div class="tcard" style="background:var(--pri);color:#fff;border:0"><b style="color:#fff">Ηχητική σύνοψη · ${esc(s.title)}</b><div class="row">${tts?'<button id="aPl" style="background:#fff;color:#2340d8">Αναπαραγωγή</button><button id="aSt" style="background:transparent;color:#fff;border:1.5px solid #fff">Στοπ</button><select id="aRt" style="width:auto;background:#1c34b8;color:#fff;border-color:#9fb0ff"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>':'<span>Η φωνή δεν είναι διαθέσιμη σε αυτή την προβολή. Διάβασε το κείμενο παρακάτω.</span>'}</div></div><div class="md" style="margin-top:18px" id="aTx">${md(s.recap)}</div><button id="genA" style="margin-top:14px">Νέα σύνοψη</button>`;
+  $('#genA').onclick=genRecap;
+  if(tts){$('#aPl').onclick=()=>{const rate=+$('#aRt').value;const parts=s.recap.split(/\n\s*\n/).filter(x=>x.trim()).map(x=>({text:x.replace(/[#*`]/g,'').slice(0,2000),...(s.lang==='src'?{}:{language:'el'})}));speaking=true;tts.setRate?.(rate);tts.speak(parts.length?parts:s.recap.slice(0,2000),{rate}).catch(e=>{if(e?.code&&e.code!=='viewer_stopped')toast('Η αναπαραγωγή σταμάτησε')}).finally(()=>speaking=false)};$('#aSt').onclick=stopAudio;$('#aRt').onchange=e=>tts.setRate?.(+e.target.value)}
+}
+async function genRecap(){if(!needAI())return;const s=cur;busy('Γράφω την ηχητική σύνοψη');
+  try{const r=await sample(`Γράψε μια ηχητική σύνοψη του υλικού, σαν σύντομο podcast ενός αφηγητή, για να την ακούσει ένας φοιτητής. 300-450 λέξεις, 4-6 παράγραφοι χωρισμένες με κενή γραμμή, φυσικός προφορικός λόγος, χωρίς κουκκίδες, επικεφαλίδες ή σύμβολα. Ξεκίνα με το βασικό νόημα και κλείσε με τα 3 πράγματα που πρέπει να θυμάται. ${langRule(s)}\n\n${await ctx(s)}`,{modelTier:'default'});s.recap=r.text;save(s)}catch(e){toast(aiErr(e))}
+  closeDlg();if(cur===s)render()}
+
+/* plan */
+function rPlan(){const s=cur;const t=today();
+  if(!s.plan){P().innerHTML=`<div class="empty"><p>Πες μου πότε είναι η εξέταση και πόσο χρόνο έχεις τη μέρα. Θα μοιράσω την ύλη σε μέρες με επαναλήψεις.</p><div class="row" style="justify-content:center"><label>Ημερομηνία εξέτασης <input type="date" id="pD" min="${addDays(t,1)}" value="${addDays(t,7)}" style="width:auto"></label><label>Λεπτά τη μέρα <select id="pM" style="width:auto"><option>30</option><option selected>60</option><option>90</option><option>120</option></select></label></div><button class="p" id="genP">Φτιάξε πλάνο</button></div>`;$('#genP').onclick=()=>genPlan($('#pD').value,+$('#pM').value);return}
+  const days=s.plan.days;const done=days.flatMap(d=>d.tasks).filter(k=>k.done).length,all=days.flatMap(d=>d.tasks).length;
+  P().innerHTML=`<div class="row"><b>Εξέταση: ${esc(fmtDay(s.plan.exam))}</b><span class="mut">${done}/${all} εργασίες</span><span style="flex:1"></span><button id="pRe">Νέο πλάνο</button></div><div class="bar"><i style="width:${all?done/all*100:0}%"></i></div><div id="days"></div>`;
+  $('#days').innerHTML=days.map((d,di)=>`<div class="day ${d.date===t?'now':''}"><h4>${d.date===t?'Σήμερα · ':''}${esc(fmtDay(d.date))}</h4>${d.tasks.map((k,ki)=>`<label class="${k.done?'dn':''}"><input type="checkbox" data-d="${di}" data-k="${ki}" ${k.done?'checked':''}><span>${esc(k.t)}</span></label>`).join('')}</div>`).join('');
+  $('#days').onchange=e=>{const c=e.target;if(c.dataset.d==null)return;days[c.dataset.d].tasks[c.dataset.k].done=c.checked;save(s);render()};
+  $('#pRe').onclick=async()=>{if(await confirmBox('Νέο πλάνο','Το τωρινό πλάνο και η πρόοδός του θα αντικατασταθούν.','Συνέχεια')){s.plan=null;save(s);render()}};
+  const now=$('.day.now');now&&now.scrollIntoView({block:'center'});
+}
+async function genPlan(exam,mins){if(!needAI())return;const s=cur;const t=today();if(!exam||exam<=t){toast('Διάλεξε μελλοντική ημερομηνία');return}
+  const dates=[];for(let d=t;d<exam&&dates.length<30;d=addDays(d,1))dates.push(d);
+  busy('Φτιάχνω το πλάνο μελέτης');
+  try{const r=await aiJSON(`Φτιάξε πρόγραμμα μελέτης για εξέταση στις ${exam}. Διαθέσιμος χρόνος: ${mins} λεπτά τη μέρα. Μέρες: ${dates.join(', ')}. Μοίρασε την ύλη σε λογικά κομμάτια, βάλε επαναλήψεις σε διαστήματα και τις τελευταίες μέρες γενική επανάληψη και κουίζ. Η εφαρμογή έχει: Σημειώσεις, Κάρτες, Κουίζ, Παιχνίδι, Δάσκαλο, Ακρόαση· ανάφερέ τα στις εργασίες όπου ταιριάζει. 2-4 συγκεκριμένες εργασίες ανά μέρα, η καθεμία μία πρόταση με εκτίμηση λεπτών. ${langRule(s)} Επέστρεψε ΜΟΝΟ JSON: {"days":[{"date":"YYYY-MM-DD","tasks":["..."]}]} με όλες τις παραπάνω μέρες.\n\n${await ctx(s)}`);
+    const days=(r.days||[]).filter(d=>d&&dates.includes(d.date)).map(d=>({date:d.date,tasks:(d.tasks||[]).map(x=>({t:String(x),done:false}))}));
+    if(days.length){s.plan={exam,mins,days:days.sort((a,b)=>a.date<b.date?-1:1)};save(s)}else toast('Δεν βγήκε έγκυρο πλάνο. Ξαναδοκίμασε.')}catch(e){toast(aiErr(e))}
+  closeDlg();if(cur===s)render()}
+
+/* essay */
+function rEssay(){const s=cur;
+  P().innerHTML=`<p>Γράψε την απάντησή σου σε ένα θέμα (ή επικόλλησε μια εργασία). Η Γλαύκα θα τη βαθμολογήσει με βάση την ύλη και θα σου πει τι να βελτιώσεις.</p><input id="eQ" placeholder="Θέμα ή ερώτηση (προαιρετικό)"><textarea id="eT" style="min-height:240px;margin-top:10px" placeholder="Η απάντησή σου…"></textarea><div class="row" style="margin-top:10px"><select id="eS" style="width:auto"><option value="10">Κλίμακα 0-10</option><option value="20">Κλίμακα 0-20</option><option value="100">Κλίμακα 0-100</option></select><button class="p" id="eGo">Βαθμολόγηση</button><button id="eSug">Πρότεινέ μου θέμα</button></div><div id="eR" style="margin-top:20px"></div>`;
+  if(s.essay){$('#eQ').value=s.essay.q||'';$('#eT').value=s.essay.t||'';if(s.essay.r)showE(s.essay.r)}
+  $('#eT').onchange=$('#eQ').onchange=()=>{s.essay={...(s.essay||{}),q:$('#eQ').value,t:$('#eT').value};save(s)};
+  $('#eSug').onclick=async()=>{if(!needAI())return;busy('Σκέφτομαι ένα θέμα');try{const r=await sample(`Πρότεινε ΕΝΑ θέμα ανάπτυξης (μία πρόταση) για εξέταση πάνω στο υλικό. Επέστρεψε μόνο την ερώτηση. ${langRule(s)}\n\n${await ctx(s)}`,{modelTier:'quick'});$('#eQ').value=r.text.trim();$('#eQ').onchange()}catch(e){toast(aiErr(e))}closeDlg()};
+  $('#eGo').onclick=async()=>{const txt=$('#eT').value.trim();if(txt.length<30){toast('Γράψε λίγο περισσότερο κείμενο');return}if(!needAI())return;const sc=+$('#eS').value;busy('Διορθώνω');
+    try{const r=await aiJSON(`Είσαι αυστηρός αλλά δίκαιος διορθωτής. Βαθμολόγησε την απάντηση του φοιτητή σε κλίμακα 0-${sc} με βάση το υλικό μελέτης. ${langRule(s)} Επέστρεψε ΜΟΝΟ JSON: {"grade":αριθμός,"summary":"μία-δύο προτάσεις","strengths":["..."],"improve":["συγκεκριμένα σημεία που λείπουν ή είναι λάθος"],"model":"σύντομη υποδειγματική απάντηση 80-150 λέξεων"}\n\nΘΕΜΑ: ${$('#eQ').value||'(δεν δόθηκε)'}\nΑΠΑΝΤΗΣΗ ΦΟΙΤΗΤΗ:\n"""${txt.slice(0,8000)}"""\n\n${await ctx(s)}`);
+      r.scale=sc;s.essay={q:$('#eQ').value,t:txt,r};save(s);showE(r)}catch(e){toast(aiErr(e))}closeDlg()};
+  function showE(r){const L=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');$('#eR').innerHTML=`<div class="tcard"><div class="row"><span class="score">${esc(r.grade)}</span><span class="mut">/ ${esc(r.scale||10)}</span></div><p>${esc(r.summary)}</p><h4>Δυνατά σημεία</h4><ul>${L(r.strengths)}</ul><h4>Τι να βελτιώσεις</h4><ul>${L(r.improve)}</ul><h4>Υποδειγματική απάντηση</h4><p>${esc(r.model)}</p></div>`}
+}
+
+/* source */
+async function rSrc(){const s=cur;P().innerHTML='<p class="mut">Φόρτωση…</p>';const t=await getSrc(s.id);if(cur!==s||tab!=='src')return;
+  P().innerHTML=`<div class="row" style="margin-bottom:10px"><b>${t.length.toLocaleString('el-GR')} χαρακτήρες</b><span class="mut">όριο ${SRC_MAX.toLocaleString('el-GR')}</span><span style="flex:1"></span><button id="sAddF">+ Αρχεία</button><button id="sAddT">+ Κείμενο</button><button class="p" id="sSv">Αποθήκευση αλλαγών</button></div><textarea id="sT" style="min-height:65vh;font-size:15px"></textarea><input type="file" id="sF" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,image/*" class="hide">`;
+  $('#sT').value=t;$('#sSv').onclick=async()=>{const v=$('#sT').value.slice(0,SRC_MAX);s.srcLen=v.length;await saveSrc(s.id,v);save(s);toast('Αποθηκεύτηκε')};
+  $('#sAddT').onclick=()=>pasteDlg(s);$('#sAddF').onclick=()=>$('#sF').click();
+  $('#sF').onchange=async e=>{const f=[...e.target.files];if(!f.length)return;busy('Ανάγνωση αρχείων');try{const x=await extract(f);closeDlg();await appendSrc(s,x)}catch(er){closeDlg();toast(er.message)}};
+}
+
+/* ---------- home actions ---------- */
+$('#pickBtn').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{handleFiles(e.target.files);e.target.value=''};
+$('#pasteBtn').onclick=()=>pasteDlg();
+$('#lectBtn').onclick=lectureDlg;
+const dz=$('#drop');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');handleFiles(e.dataTransfer.files)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').classList.contains('hide')&&!$('#busyT')&&!recState.on)closeDlg()});
+
+/* ---------- boot ---------- */
+async function boot(){
+  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  const [d,u,sm,t,dc]=await Promise.all([use('db'),use('user'),use('sample'),use('tts'),use('dictation')]);
+  sample=sm;tts=t;dict=dc;
+  if(d&&u){try{uid=await u.id();db=d;local=false}catch(e){}}
+  try{await loadAll()}catch(e){local=true;await loadAll();0}
+  $('#store').textContent=local?'Αποθήκευση μόνο σε αυτή τη συσκευή':'Αποθηκεύεται στον λογαριασμό σου';
+  if(!sample)$('#store').textContent+=' · AI μη διαθέσιμο';
+  renderList();renderHome();
+}
+if(window.claude?.use)boot();else{let n=0;const w=setInterval(()=>{if(window.claude?.use||++n>20){clearInterval(w);boot()}},150)}
+}
+</script>
+</body>
+</html>

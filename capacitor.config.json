@@ -1,0 +1,8 @@
+{
+  "appId": "gr.glacious.glafka",
+  "appName": "Γλαύκα",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
